@@ -46,6 +46,24 @@
     return new Date(tomorrowUtc - (hours * 60 + minutes) * 60_000);
   }
 
+  // Only legal guesses outside both answer pools. Never select based on a secret.
+  const STARTERS = [
+    ["brote", "🍞"], ["hunde", "🐕"], ["filme", "🎬"], ["möhre", "🥕"],
+    ["ringe", "💍"], ["gecko", "🦎"], ["bäume", "🌳"], ["pilze", "🍄"],
+    ["drink", "🍹"], ["hände", "👐"], ["körbe", "🧺"], ["mäuse", "🐭"],
+    ["töpfe", "🍲"], ["wölfe", "🐺"], ["äpfel", "🍎"], ["ruine", "🏚️"],
+    ["krüge", "🍺"], ["fjord", "🏞️"], ["pfaue", "🦚"], ["träne", "💧"],
+    ["türme", "🗼"], ["rodel", "🛷"], ["zähne", "🦷"], ["ärzte", "🩺"],
+    ["ochse", "🐂"], ["köche", "👨‍🍳"], ["gouda", "🧀"], ["säfte", "🧃"],
+  ];
+
+  function dailyStarter(date) {
+    const day = (Date.parse(date + "T00:00:00Z") - DAILY_EPOCH) / DAY_MS;
+    const size = STARTERS.length;
+    const [word, icon] = STARTERS[((day % size) + size) % size];
+    return { word, icon };
+  }
+
   function dailyWords(pool, mode, date) {
     const count = MODES[mode].boards;
     const daysPerCycle = Math.floor(pool.length / count);
@@ -193,6 +211,7 @@
     dailyDate,
     nextDailyReset,
     dailyWords,
+    dailyStarter,
     dailyShareText,
     keyboardStatuses,
     summarizeProgress,

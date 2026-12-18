@@ -33,3 +33,18 @@ test("каждая загадка есть среди допустимых сл�
   const set = new Set(guesses);
   assert.ok(answers.every((w) => set.has(w)));
 });
+
+test("стартовые слова меняются ежедневно и не раскрывают ответы", () => {
+  const { dailyStarter } = require("../js/logic.js");
+  const cycle = new Set();
+  for (let i = 0; i < 28; i++) {
+    const date = new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10);
+    const { word, icon } = dailyStarter(date);
+    assert.ok(icon && guesses.includes(word), word);
+    assert.equal(new Set(word).size, 5);
+    assert.ok(!answers.includes(word) && !daily.includes(word), word);
+    cycle.add(word);
+  }
+  assert.equal(cycle.size, 28);
+  assert.deepEqual(dailyStarter("2026-11-01"), dailyStarter("2026-11-29"));
+});

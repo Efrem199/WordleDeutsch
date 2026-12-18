@@ -410,6 +410,27 @@
 
   /* ---------- Игра ---------- */
 
+  function starterCard(game) {
+    const date = game.dailyDate || L.dailyDate();
+    const { word, icon } = L.dailyStarter(date);
+    if (!GUESS_SET.has(word) || game.answers.includes(word)) return null;
+    return el("button", {
+      type: "button", class: "starter", "data-date": date,
+      onclick: () => {
+        const current = playingGame();
+        if (submitting || input || current?.id !== game.id || current.guesses.length) return;
+        input = word;
+        drawBoards(current);
+        scrollToBoard(current);
+      },
+    }, [
+      el("span", { class: "starter-icon", "aria-hidden": "true", text: icon }),
+      el("span", { text: "Startwort des Tages" }),
+      el("strong", { text: upper(word) }),
+      el("span", { class: "starter-action", text: "Einsetzen" }),
+    ]);
+  }
+
   function renderPlay() {
     const g = routedGame();
     if (!g) return renderMenu();
@@ -467,6 +488,10 @@
       ]));
     }
     const scroll = el("div", { class: "play-scroll" });
+    if (!g.guesses.length) {
+      const card = starterCard(g);
+      if (card) scroll.appendChild(card);
+    }
     scroll.appendChild(el("div", { id: "boards", class: "boards " + (n > 1 ? "quad" : "single") }));
     view.appendChild(scroll);
 
@@ -519,6 +544,8 @@
   function drawBoards(g) {
     const boards = document.getElementById("boards");
     if (!boards) return;
+    const starter = app.querySelector(".starter");
+    if (starter) starter.hidden = !!input || g.guesses.length > 0;
     const overview = compactBoards.matches && showOverview;
     boards.classList.toggle("show-overview", overview);
     document.querySelector(".overview-toggle")?.setAttribute("aria-pressed", overview);
@@ -1148,11 +1175,13 @@
     const game = playingGame();
     if (game) scrollToBoard(game);
   });
-  function refreshMenuDate() {
+  function refreshDate() {
+    const starter = app.querySelector(".starter");
+    if (starter && starter.dataset.date !== L.dailyDate() && !playingGame()?.dailyDate) renderPlay();
     if (dictionaryState === "ready" && (!location.hash || location.hash === "#menu") && menuDay !== L.dailyDate()) renderMenu();
   }
-  window.addEventListener("focus", refreshMenuDate);
-  setInterval(refreshMenuDate, 60_000);
+  window.addEventListener("focus", refreshDate);
+  setInterval(refreshDate, 60_000);
   window.addEventListener("storage", (event) => {
     if (sessionOnly || (event.key !== STORAGE_KEY && event.key !== null)) return;
     const latest = loadData();
