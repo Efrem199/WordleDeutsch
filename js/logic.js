@@ -71,15 +71,28 @@
     const day = (Date.parse(date + "T00:00:00Z") - DAILY_EPOCH) / DAY_MS;
     const cycle = Math.floor(day / daysPerCycle);
     const offset = (day - cycle * daysPerCycle) * count;
-    const words = pool.slice();
     // The pool order and shuffle are part of the public daily schedule.
-    let state = ((count === 1 ? 0x71cf4b91 : 0xe13ca728) ^ cycle) >>> 0;
+    const seed = ((count === 1 ? 0x71cf4b91 : 0xe13ca728) ^ cycle) >>> 0;
+    return shuffled(pool, seed).slice(offset, offset + count);
+  }
+
+  function shuffled(pool, state) {
+    const words = pool.slice();
     for (let i = words.length - 1; i > 0; i--) {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
       const j = state % (i + 1);
       [words[i], words[j]] = [words[j], words[i]];
     }
-    return words.slice(offset, offset + count);
+    return words;
+  }
+
+  function discoveries(pool, hidden, date) {
+    const day = (Date.parse(date + "T00:00:00Z") - DAILY_EPOCH) / DAY_MS;
+    const words = shuffled(pool, 0x38b2ad71);
+    if (!words.length) return [];
+    const start = ((day * 3 % words.length) + words.length) % words.length;
+    return words.slice(start).concat(words.slice(0, start))
+      .filter(word => !hidden.has(word)).slice(0, 3);
   }
 
   function dailyShareText(game) {
@@ -211,6 +224,7 @@
     dailyDate,
     nextDailyReset,
     dailyWords,
+    discoveries,
     dailyStarter,
     dailyShareText,
     keyboardStatuses,

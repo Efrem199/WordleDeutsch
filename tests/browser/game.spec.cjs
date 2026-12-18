@@ -467,15 +467,17 @@ test("a legacy completed Quordle can be replayed by attempt and by board", async
 test("vocabulary examples can be saved and hide a solution from an active game", async ({ context, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installExternalFixtures(context);
+  // This day starts with Klima, Tisch and Stern. The active answer must be skipped.
+  await page.clock.setFixedTime(new Date("2027-02-27T12:00:00Z"));
   await page.addInitScript((key) => {
-    localStorage.setItem(key, JSON.stringify({ version: 1, used: ["katze"], games: [{
+    localStorage.setItem(key, JSON.stringify({ version: 1, used: ["klima"], games: [{
       id: "active", mode: "wordle", status: "playing", startedAt: new Date().toISOString(),
-      maxAttempts: 6, answers: ["katze"], solvedAt: [null], guesses: [], progress: [],
+      maxAttempts: 6, answers: ["klima"], solvedAt: [null], guesses: [], progress: [],
     }] }));
   }, storageKey);
   await page.goto("/#vocab");
   const suggestions = page.locator(".discovery-entry summary");
-  await expect(suggestions).toHaveText(["Tisch", "Blume", "Wolke"]);
+  await expect(suggestions).toHaveText(["Tisch", "Stern", "Höhle"]);
   await expect(page.locator(".discovery-entry[open]")).toHaveCount(0);
   const savedPanel = await page.locator(".saved-panel").boundingBox();
   const discoverPanel = await page.locator(".discover-panel").boundingBox();
@@ -485,7 +487,7 @@ test("vocabulary examples can be saved and hide a solution from an active game",
   await expect(page.getByText("Möbelstück")).toBeVisible();
   await page.getByRole("button", { name: "Merken", exact: true }).click();
   await expect(page.locator(".vocab-entry summary")).toHaveText("Tisch");
-  await expect(suggestions).toHaveText(["Blume", "Wolke", "Fisch"]);
+  await expect(suggestions).toHaveText(["Stern", "Höhle", "Kugel"]);
 });
 
 test("invalid word lists leave the game unavailable but keep rules and history accessible", async ({ page }) => {
