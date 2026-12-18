@@ -48,3 +48,22 @@ test("стартовые слова меняются ежедневно и не 
   assert.equal(cycle.size, 28);
   assert.deepEqual(dailyStarter("2026-11-01"), dailyStarter("2026-11-29"));
 });
+
+const glosses = require("../js/russian.js");
+const { discoveries } = require("../js/logic.js");
+
+test("у каждой загадки есть русский перевод", () => {
+  for (const word of new Set([...answers, ...daily])) assert.match(glosses[word], /[а-яё]/i, word);
+});
+
+test("подборка дня стабильна, меняется и учитывает исключения", () => {
+  const today = hidden => discoveries(answers, new Set(hidden), "2026-12-18");
+  const words = today([]);
+  assert.equal(new Set(words).size, 3);
+  assert.deepEqual(words, today([]));
+  for (const next of [today(words), discoveries(answers, new Set(), "2026-12-19")]) {
+    assert.equal(next.length, 3);
+    assert.ok(next.every(w => !words.includes(w)));
+  }
+  assert.deepEqual(today(answers), []);
+});

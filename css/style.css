@@ -855,3 +855,21 @@ h3 { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Vocabulary practice */
+.translation p { margin-top: 6px; color: var(--accent); }
+.practice-start { margin-bottom: 12px; }
+.practice-view { width: min(100%, 560px); margin: 0 auto; }
+.practice {
+  margin-top: 14px;
+  padding: clamp(18px, 5vw, 42px) 16px;
+  display: grid;
+  gap: 16px;
+  text-align: center;
+  background: linear-gradient(155deg, #1a3033, var(--surface) 65%);
+}
+.practice h1 { font-size: 1.15rem; }
+.practice-prompt { font-size: clamp(1.3rem, 5vw, 1.85rem); font-weight: 700; }
+.practice-answer { color: var(--accent); font-size: 1.6rem; }
+.practice .btn-row { margin: 0; justify-content: center; }
+.practice .btn { min-height: 44px; }

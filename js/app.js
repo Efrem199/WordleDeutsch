@@ -10,6 +10,7 @@
 (function () {
   const L = window.WordleLogic;
   const EX = window.WordExplain;
+  const glosses = typeof RussianGlosses === "undefined" ? {} : RussianGlosses;
   const STORAGE_KEY = "wordle-deutsch-v1";
 
   const app = document.getElementById("app");
@@ -783,6 +784,15 @@
       ]),
       content,
     ]);
+    if (glosses[word]) {
+      const hint = el("p", { lang: "ru", hidden: true, text: glosses[word] });
+      const toggle = el("button", { class: "btn small", "aria-expanded": false,
+        text: "Russische Übersetzung", onclick: () => {
+          hint.hidden = !hint.hidden;
+          toggle.setAttribute("aria-expanded", !hint.hidden);
+        } });
+      content.before(el("div", { class: "translation" }, [toggle, hint]));
+    }
     const loadWikipediaImage = () => {
       if (!holder.isConnected) return;
       EX.getWikiImage(word).catch(() => null).then((image) => {
@@ -824,6 +834,54 @@
     return entry;
   }
 
+  function startPractice(words) {
+    const deck = L.pickWords(words, Math.min(10, words.length)).words;
+    const repeat = [];
+    let index = 0;
+    const panel = el("section", { class: "card practice", "aria-labelledby": "practice-title" });
+    const close = el("button", { class: "btn small", text: "Zurück zum Wortschatz", onclick: () => {
+      renderVocabulary();
+      app.querySelector(".practice-start")?.focus();
+    } });
+    setView(el("div", { class: "view practice-view" }, [close, panel]));
+
+    function grade(known) {
+      if (!known) repeat.push(deck[index]);
+      index++;
+      draw();
+    }
+
+    function draw(reveal = false) {
+      const done = index === deck.length;
+      const word = deck[index];
+      const title = el("h1", { id: "practice-title", tabindex: -1,
+        text: done ? "Runde geschafft" : "Wie heißt das auf Deutsch?" });
+      const actions = el("div", { class: "btn-row" });
+      panel.replaceChildren(el("p", { class: "muted", text: done ? "Wortschatz" :
+        `Karte ${index + 1} von ${deck.length}` }), title);
+      if (done) {
+        panel.appendChild(el("p", { text: `${deck.length - repeat.length} von ${deck.length} gewusst` }));
+        if (repeat.length) actions.appendChild(el("button", { class: "btn primary",
+          text: `Wiederholen (${repeat.length})`, onclick: () => startPractice(repeat) }));
+        actions.appendChild(el("button", { class: "btn", text: "Neue Runde", onclick: () => startPractice(words) }));
+      } else {
+        panel.appendChild(el("p", { class: "practice-prompt", lang: "ru", text: glosses[word] }));
+        if (reveal) {
+          panel.appendChild(el("strong", { class: "practice-answer", text: L.displayLetter(word[0]) + word.slice(1) }));
+          actions.append(
+            el("button", { class: "btn", text: "Noch üben", onclick: () => grade(false) }),
+            el("button", { class: "btn primary", text: "Gewusst", onclick: () => grade(true) }),
+          );
+        } else {
+          actions.appendChild(el("button", { class: "btn primary", text: "Antwort zeigen", onclick: () => draw(true) }));
+        }
+      }
+      panel.appendChild(actions);
+      title.focus();
+    }
+    draw();
+  }
+
   function renderVocabulary() {
     document.body.classList.remove("is-play");
     const saved = data.savedWords;
@@ -831,15 +889,17 @@
       el("header", { class: "page-heading" }, [el("h1", { tabindex: -1, text: "Wortschatz" }),
         el("p", { class: "muted", text: `${saved.length} ${saved.length === 1 ? "gemerktes Wort" : "gemerkte Wörter"}` })]),
     ]);
-    const hidden = new Set(saved);
-    data.games.filter((game) => game.status === "playing")
-      .forEach((game) => game.answers.forEach((word) => hidden.add(word)));
-    const examples = ["katze", "tisch", "blume", "wolke", "fisch", "vogel", "stern", "boden", "apfel", "sturm"]
-      .filter((word) => !hidden.has(word)).slice(0, 3);
+    const active = new Set(data.games.filter(game => game.status === "playing").flatMap(game => game.answers));
+    const practice = saved.filter(word => glosses[word] && !active.has(word));
+    const date = L.dailyDate();
+    view.dataset.date = date;
+    const examples = L.discoveries(Object.keys(glosses), new Set([...saved, ...active]), date);
     const firstOpen = !saved.length && window.matchMedia("(min-width: 861px)").matches;
     view.appendChild(el("div", { class: "section-columns vocabulary-layout" }, [
       el("section", { class: "card saved-panel", "aria-labelledby": "saved-heading" }, [
         el("h2", { id: "saved-heading", text: "Gemerkt" }),
+        practice.length ? el("button", { class: "btn primary practice-start", text: "Karteikarten üben",
+          onclick: () => startPractice(practice) }) : null,
         saved.length
           ? el("div", { class: "vocabulary-entries" }, saved.map((word) => vocabularyEntry(word, "vocab-entry")))
           : el("div", { class: "saved-empty" }, [
@@ -1176,6 +1236,8 @@
     if (game) scrollToBoard(game);
   });
   function refreshDate() {
+    const vocab = app.querySelector(".view-vocabulary");
+    if (vocab && vocab.dataset.date !== L.dailyDate()) renderVocabulary();
     const starter = app.querySelector(".starter");
     if (starter && starter.dataset.date !== L.dailyDate() && !playingGame()?.dailyDate) renderPlay();
     if (dictionaryState === "ready" && (!location.hash || location.hash === "#menu") && menuDay !== L.dailyDate()) renderMenu();
